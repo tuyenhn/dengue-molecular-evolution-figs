@@ -5,14 +5,29 @@ library(patchwork)
 library(tidyr)
 library(purrr)
 library(ape)
+library(stringr)
 
 dat_d1 <- treeio::read.beast("data/fig2/ML-Ber-DENV1-allgeno")
-dat_d2 <- treeio::read.beast("data/fig2/ML-Ber-DENV2-allgeno")
+dat_d2 <- treeio::read.beast("data/fig2/ML-Ber-DENV2-allgeno") %>%
+  as_tibble() %>%
+  mutate(
+    genotype = case_match(
+      genotype,
+      "DENV2/AA" ~ "DENV2/III",
+      "DENV2/AI" ~ "DENV2/V",
+      "DENV2/AII" ~ "DENV2/IV",
+      "DENV2/C" ~ "DENV2/II",
+      "DENV2/S" ~ "DENV2/VI"
+    )
+  ) %>%
+  tidytree::as.treedata()
 
 plot_phylo <- function(tree_dat, title, clades = NULL) {
-  print(table(tree_dat@data$genotype))
+  tree_tbl <- tree_dat %>% as_tibble()
 
-  .clades <- tree_dat@data$genotype %>% unique() %>% discard(is.na)
+  print(table(tree_tbl$genotype))
+
+  .clades <- tree_tbl$genotype %>% unique() %>% discard(is.na)
   if (!is.null(clades)) {
     stopifnot(any(.clades %in% clades))
     .clades <- .clades[.clades %in% clades]
@@ -29,20 +44,34 @@ plot_phylo <- function(tree_dat, title, clades = NULL) {
     ) %>%
     rename(my_geno = genotype)
 
-  ggtree(tree_dat, aes(color = Country_group)) +
+  .plot_dat <- tree_tbl %>%
+    mutate(
+      .sample_id = str_extract(label, "([A-Z0-9]+)_.+", group = 1),
+      Country_group = case_when(
+        endsWith(.sample_id, "DX") ~ "This study Vietnam",
+        Country == "Vietnam" ~ "Other Vietnam",
+        .default = "Non-Vietnam"
+      ),
+      Country_group = factor(
+        Country_group,
+        levels = c("This study Vietnam", "Other Vietnam", "Non-Vietnam")
+      )
+    ) %>%
+    select(-.sample_id) %>%
+    tidytree::as.treedata()
+
+  ggtree(.plot_dat, ) +
     geom_tree() +
-    geom_tippoint(size = 2) +
+    geom_tippoint(aes(color = Country_group), size = 2, alpha = 0.8) +
     geom_treescale(y = -15, offset = -20, width = 0.01) +
     geom_cladelab(
       data = clade_df,
       mapping = aes(node = node, label = my_geno),
-      align = TRUE
+      align = TRUE,
+      extend = -2
     ) +
     scale_x_continuous(expand = expansion(mult = c(0, 0.15))) +
-    scale_color_discrete(
-      "Country group",
-      labels = c("Vietnam", "Non-Vietnam")
-    ) +
+    scale_color_discrete("Country group") +
     theme_tree(
       legend.position = "inside",
       legend.position.inside = c(0.1, 1 - 0.1)
@@ -51,9 +80,10 @@ plot_phylo <- function(tree_dat, title, clades = NULL) {
 }
 
 p_d1 <- plot_phylo(dat_d1, "(A)", c("DENV1/I", "DENV1/III", "DENV1/IV"))
-p_d2 <- plot_phylo(dat_d2, "(B)")
+p_d2 <- plot_phylo(dat_d2, "(B)", c("DENV2/V", "DENV2/II", "DENV2/III"))
 
 (p_d1 / p_d2) +
-  plot_layout(guides = "collect")
+  plot_layout(guides = "collect") &
+  theme(text = element_text(size = 14))
 
-ggsave("temp_fig2.png", height = 12, width = 10)
+ggsave("fig2.png", height = 12, width = 10)
