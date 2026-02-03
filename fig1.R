@@ -76,6 +76,7 @@ dat %>%
     plot.title = element_text(hjust = 0.5, face = "bold"),
     axis.title.x = element_text(face = "bold"),
     axis.title.y = element_text(face = "bold"),
+    text = element_text(size = 15)
   )
 
 ggsave("fig1.png", height = 8, width = 11)
