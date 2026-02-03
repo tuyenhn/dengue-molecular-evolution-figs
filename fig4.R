@@ -1,0 +1,118 @@
+library(ggplot2)
+library(ggtree)
+library(dplyr)
+library(readr)
+library(patchwork)
+
+.clades <- c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
+
+beast_dat <- treeio::read.beast("data/fig4/MCC_combine_7")
+geno_dat <- read_tsv("data/fig4/DENV2_Cos.txt") %>%
+  select(Sequence_name, Lineages) %>%
+  filter(Lineages %in% .clades) %>%
+  mutate(
+    Lineages = case_when(
+      startsWith(Sequence_name, "PQ465587.1") ~ NA,
+      .default = Lineages
+    )
+  )
+
+plot_dat <- beast_dat %>%
+  as_tibble() %>%
+  mutate(
+    Country_region = factor(
+      Country_region,
+      levels = c(
+        "Northern Vietnam",
+        "Central Vietnam",
+        "Southern Vietnam",
+        "Non-Vietnam"
+      )
+    )
+  ) %>%
+  left_join(geno_dat, by = join_by(label == Sequence_name)) %>%
+  tidytree::as.treedata()
+
+.ggtree_dat <- ggtree(plot_dat, mrsd = "2024-11-18")
+clade_df <- .ggtree_dat$data %>%
+  filter(isTip, !is.na(Lineages), Lineages %in% .clades) %>%
+  group_by(Lineages) %>%
+  summarise(
+    node = MRCA(.ggtree_dat, label),
+    .groups = "drop"
+  ) %>%
+  rename(my_lineages = Lineages)
+
+vert_df <- tibble(
+  node = c(502, 428, 345),
+  Lineages = c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
+) %>%
+  inner_join(.ggtree_dat$data, by = "node")
+
+ggtree(plot_dat, mrsd = "2024-11-18") +
+  ## Vertical segments for important roots
+  geom_segment(
+    data = vert_df,
+    mapping = aes(
+      x = x,
+      y = max(.ggtree_dat$data$y),
+      yend = y,
+      color = Lineages.x
+    ),
+    linetype = "dashed",
+    linewidth = 1.1
+  ) +
+  geom_label(
+    data = vert_df,
+    mapping = aes(
+      x = x,
+      y = max(.ggtree_dat$data$y),
+      label = paste0("~", round(x)),
+      color = Lineages.x
+    ),
+    fontface = 2,
+    vjust = 1.2
+  ) +
+  ## Main tree
+  geom_tree(aes(color = Lineages)) +
+  ## Clade labelled bar
+  geom_cladelab(
+    data = clade_df,
+    mapping = aes(
+      node = node,
+      label = my_lineages,
+      colour = my_lineages,
+      fontface = "bold"
+    ),
+    align = TRUE,
+    offset = -38,
+    offset.text = -20
+  ) +
+  scale_colour_brewer(
+    guide = "none",
+    type = "qual",
+    palette = "Dark2",
+    na.value = "black"
+  ) +
+  ggnewscale::new_scale_color() +
+  ## Tip point
+  geom_tippoint(
+    aes(color = Country_region),
+    size = 2,
+    alpha = 0.8
+  ) +
+  ## Scales and theme settings
+  scale_color_discrete(
+    "Country region",
+    palette = c(palette.colors(n = 4, palette = "ggplot2")[2:4], "grey50")
+  ) +
+  scale_size_continuous(guide = "none") +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
+  scale_y_reverse() +
+  theme_tree2(
+    legend.position = "inside",
+    legend.position.inside = c(0.15, 0.4),
+    text = element_text(size = 16)
+  )
+
+ggsave("fig4.png", height = 8, width = 14)
