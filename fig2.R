@@ -60,21 +60,23 @@ plot_phylo <- function(tree_dat, title, clades = NULL) {
     select(-.sample_id) %>%
     tidytree::as.treedata()
 
-  ggtree(.plot_dat, ) +
+  ggtree(.plot_dat) +
     geom_tree() +
     geom_tippoint(aes(color = Country_group), size = 2, alpha = 0.8) +
     geom_treescale(y = -15, offset = -20, width = 0.01) +
     geom_cladelab(
       data = clade_df,
-      mapping = aes(node = node, label = my_geno),
+      mapping = aes(node = node, label = my_geno, size = 8),
+      # size = 8,
       align = TRUE,
       extend = -2
     ) +
+    scale_size_continuous(guide = "none") +
     scale_x_continuous(expand = expansion(mult = c(0, 0.15))) +
     scale_color_discrete("Country group") +
     theme_tree(
-      legend.position = "inside",
-      legend.position.inside = c(0.1, 1 - 0.1)
+      # legend.position = "inside",
+      # legend.position.inside = c(0.1, 1 - 0.1),
     ) +
     ggtitle(title)
 }
@@ -84,6 +86,6 @@ p_d2 <- plot_phylo(dat_d2, "(B)", c("DENV2/V", "DENV2/II", "DENV2/III"))
 
 (p_d1 / p_d2) +
   plot_layout(guides = "collect") &
-  theme(text = element_text(size = 14))
+  theme(text = element_text(size = 15))
 
 ggsave("fig2.png", height = 12, width = 10)
