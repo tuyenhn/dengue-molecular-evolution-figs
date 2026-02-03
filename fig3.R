@@ -34,13 +34,16 @@ d1_dat %>%
     date_labels = "%Y"
   ) +
   scale_y_log10(
-    "Effective Population Size (Ne, log scale)",
+    "Effective Population Size (Ne, log-10 scale)",
     n.breaks = 6L,
     sec.axis = sec_axis(
       transform = ~.,
       name = "Reported dengue incidence in HCMC",
       breaks = sec_ax_breaks,
-      labels = round(unnormalise(normalised_inc, new_vec = sec_ax_breaks))
+      labels = round(
+        unnormalise(normalised_inc, new_vec = sec_ax_breaks),
+        digits = -2
+      )
     )
   ) +
   coord_cartesian(ylim = c(1, 160)) +
@@ -49,4 +52,4 @@ d1_dat %>%
     axis.title.y.right = element_text(colour = "red"),
   )
 
-# ggsave("temp_fig3.png")
+ggsave("fig3.png", width = 10)
