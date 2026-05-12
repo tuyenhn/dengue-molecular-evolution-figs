@@ -38,6 +38,7 @@ plot_dat <- beast_dat %>%
   left_join(geno_dat, by = join_by(label == Sequence_name)) %>%
   tidytree::as.treedata()
 
+# Generate `ggtree` data using specified MRSD
 tree_mrsd <- "2024-11-18"
 .ggtree_dat <- ggtree(plot_dat, mrsd = tree_mrsd)
 
