@@ -49,12 +49,31 @@ clade_df <- .ggtree_dat$data %>%
   summarise(
     node = MRCA(.ggtree_dat, label),
     .groups = "drop"
-  ) %>%
-  rename(my_lineages = Lineages)
+  )
+
+# Calculate MRCA nodes for VN-regional subclades
+subclade_df <- .ggtree_dat$data %>%
+  filter(isTip, !is.na(Lineages), Lineages %in% .clades) %>%
+  group_by(Lineages, Country_region) %>%
+  summarise(
+    node = MRCA(.ggtree_dat, label),
+    .groups = "drop"
+  )
 
 tmrca_df <- tibble(
-  node = c(502, 428, 345),
-  my_lineages = c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
+  node = c(
+    # magic numbers, just test out to find your root node
+    502,
+    428,
+    367,
+    384
+  ),
+  my_lineages = c(
+    "2II_F.2",
+    "2II_F.1.3",
+    "2II_F.1.1", # Central Vietnam
+    "2II_F.1.1" # Southern Vietnam
+  )
 ) %>%
   inner_join(.ggtree_dat$data, by = join_by(node))
 
@@ -71,7 +90,7 @@ ggtree(plot_dat, mrsd = tree_mrsd) +
     linetype = "dashed",
     linewidth = 1.1
   ) +
-  geom_label(
+  ggrepel::geom_label_repel(
     data = tmrca_df,
     mapping = aes(
       x = x,
@@ -79,8 +98,11 @@ ggtree(plot_dat, mrsd = tree_mrsd) +
       label = paste0("~", round(x)),
       color = my_lineages
     ),
+    direction = "x",
+    nudge_y = -10,
     fontface = 2,
-    vjust = 1.2
+    hjust = 0.5,
+    vjust = 0.5,
   ) +
   ## Main tree
   geom_tree(aes(color = Lineages)) +
