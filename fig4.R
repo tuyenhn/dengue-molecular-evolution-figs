@@ -4,9 +4,13 @@ library(dplyr)
 library(readr)
 library(patchwork)
 
+# Clades of interest
 .clades <- c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
 
+# Load NEXUS tree
 beast_dat <- treeio::read.beast("data/fig4/MCC_combine_7")
+
+# Load genotype metadata
 geno_dat <- read_tsv("data/fig4/DENV2_Cos.txt") %>%
   select(Sequence_name, Lineages) %>%
   filter(Lineages %in% .clades) %>%
@@ -17,6 +21,7 @@ geno_dat <- read_tsv("data/fig4/DENV2_Cos.txt") %>%
     )
   )
 
+# Generate `tidytree` data from NEXUS tree and genotype metadata
 plot_dat <- beast_dat %>%
   as_tibble() %>%
   mutate(
@@ -33,7 +38,10 @@ plot_dat <- beast_dat %>%
   left_join(geno_dat, by = join_by(label == Sequence_name)) %>%
   tidytree::as.treedata()
 
-.ggtree_dat <- ggtree(plot_dat, mrsd = "2024-11-18")
+tree_mrsd <- "2024-11-18"
+.ggtree_dat <- ggtree(plot_dat, mrsd = tree_mrsd)
+
+# Calculate MRCA nodes for clades
 clade_df <- .ggtree_dat$data %>%
   filter(isTip, !is.na(Lineages), Lineages %in% .clades) %>%
   group_by(Lineages) %>%
@@ -49,8 +57,8 @@ vert_df <- tibble(
 ) %>%
   inner_join(.ggtree_dat$data, by = "node")
 
-ggtree(plot_dat, mrsd = "2024-11-18") +
-  ## Vertical segments for important roots
+ggtree(plot_dat, mrsd = tree_mrsd) +
+  ## tMRCA vertical segments for important roots
   geom_segment(
     data = vert_df,
     mapping = aes(
