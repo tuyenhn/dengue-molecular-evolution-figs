@@ -52,32 +52,32 @@ clade_df <- .ggtree_dat$data %>%
   ) %>%
   rename(my_lineages = Lineages)
 
-vert_df <- tibble(
+tmrca_df <- tibble(
   node = c(502, 428, 345),
-  Lineages = c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
+  my_lineages = c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
 ) %>%
   inner_join(.ggtree_dat$data, by = "node")
 
 ggtree(plot_dat, mrsd = tree_mrsd) +
   ## tMRCA vertical segments for important roots
   geom_segment(
-    data = vert_df,
+    data = tmrca_df,
     mapping = aes(
       x = x,
       y = max(.ggtree_dat$data$y),
       yend = y,
-      color = Lineages.x
+      color = my_lineages
     ),
     linetype = "dashed",
     linewidth = 1.1
   ) +
   geom_label(
-    data = vert_df,
+    data = tmrca_df,
     mapping = aes(
       x = x,
       y = max(.ggtree_dat$data$y),
       label = paste0("~", round(x)),
-      color = Lineages.x
+      color = my_lineages
     ),
     fontface = 2,
     vjust = 1.2
@@ -89,15 +89,15 @@ ggtree(plot_dat, mrsd = tree_mrsd) +
     data = clade_df,
     mapping = aes(
       node = node,
-      label = my_lineages,
-      colour = my_lineages,
+      label = Lineages,
+      color = Lineages,
       fontface = "bold"
     ),
     align = TRUE,
     offset = -38,
     offset.text = -20
   ) +
-  scale_colour_brewer(
+  scale_color_brewer(
     guide = "none",
     type = "qual",
     palette = "Dark2",
