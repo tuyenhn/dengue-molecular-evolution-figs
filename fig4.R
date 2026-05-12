@@ -56,7 +56,7 @@ tmrca_df <- tibble(
   node = c(502, 428, 345),
   my_lineages = c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
 ) %>%
-  inner_join(.ggtree_dat$data, by = "node")
+  inner_join(.ggtree_dat$data, by = join_by(node))
 
 ggtree(plot_dat, mrsd = tree_mrsd) +
   ## tMRCA vertical segments for important roots
