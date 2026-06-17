@@ -21,7 +21,7 @@ geno_dat <- read_tsv("data/fig4/DENV2_Cos.txt") %>%
   )
 
 # Generate `tidytree` data from NEXUS tree and genotype metadata
-plot_dat <- beast_dat %>%
+tidytree_dat <- beast_dat %>%
   as_tibble() %>%
   mutate(
     Country_region = factor(
@@ -39,7 +39,7 @@ plot_dat <- beast_dat %>%
 
 # Generate `ggtree` data using specified MRSD
 tree_mrsd <- "2024-11-18"
-.ggtree_dat <- ggtree(plot_dat, mrsd = tree_mrsd)
+.ggtree_dat <- ggtree(tidytree_dat, mrsd = tree_mrsd)
 
 # Calculate MRCA nodes for clades
 clade_df <- .ggtree_dat$data %>%
@@ -62,49 +62,83 @@ subclade_df <- .ggtree_dat$data %>%
 tmrca_df <- tibble(
   node = c(
     # magic numbers, just test out to find your root node
-    502,
-    428,
-    367,
-    384
+    502L,
+    428L,
+    367L,
+    384L
   ),
-  my_lineages = c(
+  vn_subclade_lineages = c(
     "2II_F.2",
     "2II_F.1.3",
     "2II_F.1.1", # Central Vietnam
     "2II_F.1.1" # Southern Vietnam
   )
-) %>%
-  inner_join(.ggtree_dat$data, by = join_by(node))
+)
 
-ggtree(plot_dat, mrsd = tree_mrsd) +
+tmrca_df2 <- tmrca_df %>%
+  mutate(node = tidytree::offspring(tidytree_dat, node)) %>%
+  unnest(node)
+
+
+tmrca_hpd_df <- tmrca_df %>%
+  left_join(
+    beast_dat@data %>%
+      select(node, height_0.95_HPD) %>%
+      mutate(node = as.integer(node)) %>%
+      rename(hpd_95 = height_0.95_HPD),
+    by = "node"
+  ) %>%
+  unnest_wider(hpd_95, names_sep = "_") %>%
+  mutate(
+    hpd_95_1 = decimal_date(as.Date(tree_mrsd)) - hpd_95_1,
+    hpd_95_2 = decimal_date(as.Date(tree_mrsd)) - hpd_95_2,
+  ) %>%
+  left_join(.ggtree_dat$data %>% select(node, y), by = "node")
+
+clade_pal <- c("#E69F00", "#0072B2", "#009E73")
+tip_pal <- c("#D55E00", "#CC79A7", "#56B4E9")
+
+tidytree_dat %>%
+  left_join(tmrca_df2, by = "node") %>%
+  ggtree(mrsd = tree_mrsd) +
   ## tMRCA vertical segments for important roots
   geom_segment(
-    data = tmrca_df,
+    data = inner_join(tmrca_df, .ggtree_dat$data, by = join_by(node)),
     mapping = aes(
       x = x,
-      y = max(.ggtree_dat$data$y),
+      y = max(.data$y) + 50,
       yend = y,
-      color = my_lineages
+      color = vn_subclade_lineages
     ),
     linetype = "dashed",
     linewidth = 1.1
   ) +
   ggrepel::geom_label_repel(
-    data = tmrca_df,
+    data = inner_join(tmrca_df, .ggtree_dat$data, by = join_by(node)),
     mapping = aes(
       x = x,
-      y = max(.ggtree_dat$data$y),
+      y = max(.data$y) + 50,
       label = paste0("~", round(x)),
-      color = my_lineages
+      color = vn_subclade_lineages
     ),
     direction = "x",
-    nudge_y = -10,
+    nudge_y = -15,
     fontface = 2,
     hjust = 0.5,
     vjust = 0.5,
   ) +
   ## Main tree
-  geom_tree(aes(color = Lineages)) +
+  geom_tree(aes(
+    # color = if_else(Country == "Vietnam", vn_subclade_lineages, NA)
+  )) +
+  ## MRCA
+  geom_segment(
+    data = tmrca_hpd_df,
+    mapping = aes(x = hpd_95_1, xend = hpd_95_2, y = y),
+    color = 'red',
+    alpha = 0.6,
+    size = 2
+  ) +
   ## Clade labelled bar
   geom_cladelab(
     data = clade_df,
@@ -118,30 +152,31 @@ ggtree(plot_dat, mrsd = tree_mrsd) +
     offset = -38,
     offset.text = -20
   ) +
-  scale_color_brewer(
+  scale_color_manual(
     guide = "none",
-    type = "qual",
-    palette = "Dark2",
-    na.value = "black"
+    values = clade_pal
   ) +
   ggnewscale::new_scale_color() +
   ## Tip point
   geom_tippoint(
     aes(color = Country_region),
-    size = 2,
-    alpha = 0.8
+    alpha = 0.9,
+    size = 2
   ) +
   ## Scales and theme settings
   scale_color_discrete(
     "Country region",
-    palette = c(palette.colors(n = 4, palette = "ggplot2")[2:4], "grey50")
+    palette = c(tip_pal, "grey50")
   ) +
   scale_size_continuous(guide = "none") +
-  scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
+  scale_x_continuous(
+    breaks = c(1950, 1960, 1980, 2000, 2010, 2015, 2020),
+    expand = expansion(mult = c(0, 0.1))
+  ) +
   scale_y_reverse() +
   theme_tree2(
     legend.position = "inside",
-    legend.position.inside = c(0.15, 0.4),
+    legend.position.inside = c(0.2, 0.4),
     text = element_text(size = 16)
   )
 
