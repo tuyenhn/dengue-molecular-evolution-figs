@@ -131,14 +131,14 @@ tidytree_dat %>%
   geom_tree(aes(
     # color = if_else(Country == "Vietnam", vn_subclade_lineages, NA)
   )) +
-  ## MRCA
-  geom_segment(
-    data = tmrca_hpd_df,
-    mapping = aes(x = hpd_95_1, xend = hpd_95_2, y = y),
-    color = 'red',
-    alpha = 0.6,
-    size = 2
-  ) +
+  # ## MRCA
+  # geom_segment(
+  #   data = tmrca_hpd_df,
+  #   mapping = aes(x = hpd_95_1, xend = hpd_95_2, y = y),
+  #   color = 'red',
+  #   alpha = 0.6,
+  #   size = 2
+  # ) +
   ## Clade labelled bar
   geom_cladelab(
     data = clade_df,
@@ -159,16 +159,21 @@ tidytree_dat %>%
   ggnewscale::new_scale_color() +
   ## Tip point
   geom_tippoint(
-    aes(color = Country_region),
-    alpha = 0.9,
-    size = 2
+    aes(color = Country_region, size = Country_region),
+    alpha = 0.9
   ) +
   ## Scales and theme settings
   scale_color_discrete(
     "Country region",
-    palette = c(tip_pal, "grey50")
+    palette = c(tip_pal, "grey50"),
+    guide = guide_legend(
+      override.aes = list(
+        size = 5,
+        alpha = 1
+      )
+    )
   ) +
-  scale_size_continuous(guide = "none") +
+  scale_size_manual(guide = "none", values = c(2, 2, 2, 1)) +
   scale_x_continuous(
     breaks = c(1950, 1960, 1980, 2000, 2010, 2015, 2020),
     expand = expansion(mult = c(0, 0.1))
