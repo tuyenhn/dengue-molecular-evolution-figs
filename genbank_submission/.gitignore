@@ -3,3 +3,4 @@
 *.fna
 *.fas
 *.xlsx
+!renamed*
