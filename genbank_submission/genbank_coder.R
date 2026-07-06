@@ -9,19 +9,15 @@ master_list_mat <- read_excel(
   column_to_rownames("OUCRUCode") %>%
   as.matrix()
 
-# used_samples_fna <- read.fasta("genbank_submission/genomic_extra_dengue.fna")
-cut_d1_samples_fna <- read.fasta(
-  "genbank_submission/Upload Genbank_Cut/DENV-1.fas"
-)
-cut_d2_samples_fna <- read.fasta(
-  "genbank_submission/Upload Genbank_Cut/DENV-1.fas"
-)
+used_samples_fna <- read.fasta("genbank_submission/genomic_extra_dengue.fna")
 
-used_samples_fna <- list_c(list(cut_d1_samples_fna, cut_d2_samples_fna))
-names(used_samples_fna) <- map(
-  names(used_samples_fna),
-  ~ str_split_i(.x, "\\|", 1)
-)
+if (
+  !all(names(used_samples_fna) %in% rownames(master_list_mat)) &&
+    (length(used_samples_fna) ==
+      length(used_samples_fna[rownames(master_list_mat)]))
+) {
+  stop("Sample name(s) not found in Excel master list")
+}
 
 renamed_samples_fna <- used_samples_fna[rownames(master_list_mat)] %>%
   map(\(seq) {
