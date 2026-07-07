@@ -9,7 +9,26 @@ master_list_mat <- read_excel(
   column_to_rownames("OUCRUCode") %>%
   as.matrix()
 
-used_samples_fna <- read.fasta("genbank_submission/genomic_extra_dengue.fna")
+# used_samples_fna <- read.fasta("genbank_submission/genomic_extra_dengue.fna")
+used_samples_fna <- list_c(list(
+  read.fasta(
+    "genbank_submission/Upload Genbank_Cut/DENV-1.fas"
+  ),
+  read.fasta(
+    "genbank_submission/Upload Genbank_Cut/DENV-2.fas"
+  )
+)) %>%
+  map(\(seq) {
+    stripped_name <- str_split_i(attr(seq, "name"), "\\|", 1)
+    attr(seq, "name") <- stripped_name
+    attr(seq, "Annot") <- paste0(">", stripped_name)
+    seq
+  })
+names(used_samples_fna) <- map(
+  names(used_samples_fna),
+  ~ str_split_i(.x, "\\|", 1)
+)
+
 
 if (
   !all(names(used_samples_fna) %in% rownames(master_list_mat)) &&
