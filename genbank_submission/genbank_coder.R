@@ -48,6 +48,11 @@ renamed_samples_fna <- used_samples_fna[rownames(master_list_mat)] %>%
   }) %>%
   set_names(map_chr(., ~ attr(.x, "name")))
 
+renamed_samples_fna <- map(renamed_samples_fna, ~ replace(.x, .x == "-", "n"))
+
+
+map(renamed_samples_fna, ~ .x[.x == "-"]) %>% unlist()
+
 
 write.fasta(
   renamed_samples_fna,
