@@ -77,8 +77,15 @@ plot_dat %>%
     breaks = seq(2006, 2024),
     minor_breaks = NULL
   ) +
-  scale_color_discrete(
-    "Serotype",
+  scale_color_manual(
+    name = "Serotype",
+    values = c(
+      "DENV-1" = "#F8766D",
+      "DENV-2" = "#7CAE00",
+      "DENV-3" = "#00BFC4",
+      "DENV-4" = "#C77CFF",
+      "incidence" = "#000"
+    ),
     breaks = c("DENV-1", "DENV-2", "DENV-3", "DENV-4")
   ) +
   # coord_cartesian(ylim = c(0, 1)) +
