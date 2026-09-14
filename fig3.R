@@ -1,6 +1,7 @@
 library(ggplot2)
 library(tidyverse)
 library(patchwork)
+library(ggh4x)
 
 source("00_utils.R")
 
@@ -15,43 +16,52 @@ read_skyline <- function(fpath) {
 
 d1_dat <- read_skyline("data/fig3/DENV1.tsv")
 d2_dat <- read_skyline("data/fig3/DENV2.tsv")
-inc_dat <- read_csv("data/fig3/incident 1.csv") %>%
+inc_dat <- read_csv("data/fig3/incident 1.csv")
+
+inc_plot_dat <- inc_dat %>%
   group_by(Year) %>%
-  tally(name = "incidence")
+  tally(name = "incidence") %>%
+  mutate(date = sprintf("%04d-06-15", Year) %>% as.Date())
 
-normalised_inc <- normalise(inc_dat$incidence, 100)
-inc_dat$incidence <- normalised_inc$vec + 1
-
-sec_ax_breaks <- c(1, 3, 10, 30, 100)
 
 plot_skyline <- function(denv_dat, title, coord_y_lims = c(NA, NA)) {
-  denv_dat %>%
-    left_join(inc_dat, by = join_by(year == Year)) %>%
-    ggplot(aes(x = date)) +
-    geom_ribbon(aes(ymin = lower, ymax = upper), alpha = 0.2) +
-    geom_line(aes(y = mean)) +
-    geom_line(aes(y = incidence), color = "red") +
+  plot_dat <- left_join(denv_dat, inc_plot_dat, by = join_by(year == Year))
+  sec_ax <- help_secondary(
+    plot_dat,
+    primary = mean,
+    secondary = incidence,
+    method = "max",
+    name = "Reported dengue incidence in HCMC"
+  )
+  ggplot(mapping = aes(x = date)) +
+    geom_ribbon(
+      data = denv_dat,
+      mapping = aes(ymin = lower, ymax = upper),
+      alpha = 0.2
+    ) +
+    geom_line(data = denv_dat, mapping = aes(y = mean)) +
+    geom_point(
+      data = inc_plot_dat,
+      mapping = aes(y = sec_ax$proj(incidence)),
+      color = "red"
+    ) +
+    geom_line(
+      data = inc_plot_dat,
+      mapping = aes(y = sec_ax$proj(incidence)),
+      color = "red"
+    ) +
     scale_x_date(
       "Year",
       limits = c(
-        min(min(d1_dat$date), min(d2_dat$date)),
+        as.Date("1973-01-01"),
         max(max(d1_dat$date), max(d2_dat$date))
       ),
       date_breaks = "5 years",
       date_labels = "%Y"
     ) +
-    scale_y_log10(
-      "Effective Population Size (Ne, log-10 scale)",
-      n.breaks = 6L,
-      sec.axis = sec_axis(
-        transform = ~.,
-        name = "Reported dengue incidence in HCMC",
-        breaks = sec_ax_breaks,
-        labels = round(
-          unnormalise(normalised_inc, new_vec = sec_ax_breaks),
-          digits = -2
-        )
-      )
+    scale_y_continuous(
+      "Effective Population Size (Ne)",
+      sec.axis = sec_ax
     ) +
     coord_cartesian(ylim = coord_y_lims) +
     ggtitle(title) +
@@ -65,12 +75,12 @@ plot_skyline <- function(denv_dat, title, coord_y_lims = c(NA, NA)) {
 p_d1 <- plot_skyline(
   d1_dat,
   "DENV1 Effective Population Size vs. Reported incidence in Ho Chi Minh City",
-  c(1, 160)
+  c(1, 180)
 )
 p_d2 <- plot_skyline(
   d2_dat,
   "DENV2 Effective Population Size vs. Reported incidence in Ho Chi Minh City",
-  c(1, 350)
+  c(1, 460)
 )
 
 (p_d1 / p_d2) + plot_layout(axes = "collect")
