@@ -124,10 +124,3 @@ get.skyline <- function(
   class(skyline) <- 'skyline'
   skyline
 }
-
-dec2date <- function(x) {
-  yr <- floor(x)
-  start <- as.Date(sprintf("%d-01-01", yr))
-  len <- as.numeric(as.Date(sprintf("%d-01-01", yr + 1L)) - start) # 365 or 366
-  start + round((x - yr) * len)
-}

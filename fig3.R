@@ -17,7 +17,10 @@ sky_dat <- get.skyline(beast_logfile, beast_treefile) %>%
       lower = .$lower,
       upper = .$upper
     ) %>%
-      mutate(date = dec2date(date), year = year(date))
+      mutate(
+        date = date_decimal(date, tz = "Asia/Ho_Chi_Minh"),
+        year = year(date)
+      )
   }
 
 inc_dat <- read_csv("data/fig3/incident 1.csv")
