@@ -110,7 +110,12 @@ get.skyline <- function(
     }))
   }
 
-  age_root <- 2000.317
+  # get time-resolved x-axis
+  age_roots <- log$age.root.[
+    between(log$state, max(log$state) * p.burnin, max(log$state))
+  ]
+  time_age_root <- median(age_roots)
+
   # remove burnin rows before returning
   bins <- na.omit(bins)
   skyline <- list(
@@ -119,7 +124,7 @@ get.skyline <- function(
     median = apply(bins, 2, median),
     lower = apply(bins, 2, function(x) quantile(x, 0.025)),
     upper = apply(bins, 2, function(x) quantile(x, 0.975)),
-    time = rev(c(age_root + heights))
+    time = rev(c(time_age_root + heights))
   )
   class(skyline) <- 'skyline'
   skyline
