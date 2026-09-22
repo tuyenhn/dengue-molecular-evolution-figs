@@ -79,4 +79,4 @@ ggplot(mapping = aes(x = date)) +
   )
 
 
-ggsave("fig3.png", width = 10, height = 10)
+ggsave("fig3.png", width = 12, height = 8)
