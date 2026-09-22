@@ -61,8 +61,9 @@ ggplot(mapping = aes(x = date)) +
   ) +
   scale_x_date(
     "Year",
-    date_breaks = "5 years",
-    date_labels = "%Y"
+    date_breaks = "1 year",
+    date_labels = "%Y",
+    minor_breaks = NULL
   ) +
   scale_y_continuous(
     "Effective Population Size (Ne)",
