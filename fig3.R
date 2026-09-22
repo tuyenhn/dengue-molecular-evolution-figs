@@ -7,8 +7,8 @@ source("00_utils.R")
 
 theme_set(theme_bw())
 
-beast_logfile <- "data/fig3/strict_VN-run1_VN_dominant_Cos_strick.log.txt"
-beast_treefile <- "data/fig3/strict_VN-run1_VN_dominant_Cos_strick.trees.txt"
+beast_logfile <- "data/fig3/VN_dominant_Cos_strick.log.txt"
+beast_treefile <- "data/fig3/VN_dominant_Cos_strick.trees.txt"
 sky_dat <- get.skyline(beast_logfile, beast_treefile) %>%
   {
     tibble(
