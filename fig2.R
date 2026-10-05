@@ -7,10 +7,10 @@ library(patchwork)
 .clades <- c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
 
 # Load NEXUS tree
-beast_dat <- treeio::read.beast("data/fig2/MCC_combine_7")
+beast_dat <- treeio::read.beast("data/fig2/MCC_relax_simple")
 
 # Load genotype metadata
-geno_dat <- read_tsv("data/fig2/DENV2_Cos.txt") %>%
+geno_dat <- read_tsv("data/fig2/DENV2_Cos_3sd.txt") %>%
   select(Sequence_name, Lineages) %>%
   filter(Lineages %in% .clades) %>%
   mutate(
