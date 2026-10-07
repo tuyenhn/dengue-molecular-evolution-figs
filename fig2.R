@@ -105,7 +105,7 @@ tmrca_df2 <- tmrca_df %>%
   mutate(node = tidytree::offspring(tidytree_dat, node)) %>%
   unnest(node)
 
-clade_pal <- c(rep("gray", 4), "#E69F00", "#0072B2", "#009E73")
+clade_pal <- c(rep("#838383", 4), "#E69F00", "#0072B2", "#009E73")
 tip_pal <- c(
   "#D55E00",
   "#CC79A7",
@@ -143,9 +143,7 @@ tidytree_dat %>%
     vjust = 0.5
   ) +
   ## Main tree
-  geom_tree(aes(
-    # color = if_else(Country == "Vietnam", vn_subclade_lineages, NA)
-  )) +
+  geom_tree(color = "#838383") +
   ## Clade labelled bar
   geom_cladelab(
     data = clade_df,
@@ -168,7 +166,7 @@ tidytree_dat %>%
   geom_tippoint(
     aes(
       color = Country_region,
-      size = I(ifelse(str_detect(Country_region, "Vietnam"), 2, 1))
+      size = I(ifelse(str_detect(Country_region, "Vietnam"), 2, 1.5))
     ),
     alpha = 0.9
   ) +
