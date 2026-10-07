@@ -6,23 +6,18 @@ library(patchwork)
 # Clades of interest
 .clades <- c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
 
-# Load NEXUS tree
-beast_dat <- treeio::read.beast("data/fig2/MCC_relax_simple")
-
 # Load genotype metadata
 geno_dat <- read_tsv("data/fig2/DENV2_Cos_3sd.txt") %>%
-  select(Sequence_name, Lineages) %>%
-  filter(Lineages %in% .clades) %>%
-  mutate(
-    Lineages = case_when(
-      startsWith(Sequence_name, "PQ465587.1") ~ NA,
-      .default = Lineages
-    )
-  )
+  select(Sequence_name, Lineages, Country_region) %>%
+  filter(Lineages %in% .clades)
+
+# Load NEXUS tree
+beast_dat <- treeio::read.beast("data/fig2/MCC_relax_simple")
 
 # Generate `tidytree` data from NEXUS tree and genotype metadata
 tidytree_dat <- beast_dat %>%
   as_tibble() %>%
+  left_join(geno_dat, by = join_by("Sequence_name")) %>%
   mutate(
     Country_region = factor(
       Country_region,
@@ -34,7 +29,6 @@ tidytree_dat <- beast_dat %>%
       )
     )
   ) %>%
-  left_join(geno_dat, by = join_by(label == Sequence_name)) %>%
   tidytree::as.treedata()
 
 # Generate `ggtree` data using specified MRSD
@@ -79,22 +73,6 @@ tmrca_df2 <- tmrca_df %>%
   mutate(node = tidytree::offspring(tidytree_dat, node)) %>%
   unnest(node)
 
-
-tmrca_hpd_df <- tmrca_df %>%
-  left_join(
-    beast_dat@data %>%
-      select(node, height_0.95_HPD) %>%
-      mutate(node = as.integer(node)) %>%
-      rename(hpd_95 = height_0.95_HPD),
-    by = "node"
-  ) %>%
-  unnest_wider(hpd_95, names_sep = "_") %>%
-  mutate(
-    hpd_95_1 = decimal_date(as.Date(tree_mrsd)) - hpd_95_1,
-    hpd_95_2 = decimal_date(as.Date(tree_mrsd)) - hpd_95_2,
-  ) %>%
-  left_join(.ggtree_dat$data %>% select(node, y), by = "node")
-
 clade_pal <- c("#E69F00", "#0072B2", "#009E73")
 tip_pal <- c("#D55E00", "#CC79A7", "#56B4E9")
 
@@ -131,14 +109,6 @@ tidytree_dat %>%
   geom_tree(aes(
     # color = if_else(Country == "Vietnam", vn_subclade_lineages, NA)
   )) +
-  # ## MRCA
-  # geom_segment(
-  #   data = tmrca_hpd_df,
-  #   mapping = aes(x = hpd_95_1, xend = hpd_95_2, y = y),
-  #   color = 'red',
-  #   alpha = 0.6,
-  #   size = 2
-  # ) +
   ## Clade labelled bar
   geom_cladelab(
     data = clade_df,
