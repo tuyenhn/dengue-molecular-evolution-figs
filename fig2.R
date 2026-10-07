@@ -56,10 +56,11 @@ subclade_df <- .ggtree_dat$data %>%
 tmrca_df <- tibble(
   node = c(
     # magic numbers, just test out to find your root node
-    502L,
-    428L,
-    367L,
-    384L
+    # start with the numbers in `subclade_df`
+    491L,
+    420L,
+    396L,
+    349L
   ),
   vn_subclade_lineages = c(
     "2II_F.2",
