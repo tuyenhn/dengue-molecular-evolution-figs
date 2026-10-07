@@ -7,17 +7,27 @@ library(purrr)
 library(ape)
 library(stringr)
 
-dat_d1 <- treeio::read.beast("data/fig2/ML-Ber-DENV1-allgeno")
-dat_d2 <- treeio::read.beast("data/fig2/ML-Ber-DENV2-allgeno") %>%
+dat_d1 <- treeio::read.beast("data/supp-fig1/ML-Ber-DENV1-allgeno") %>%
   as_tibble() %>%
   mutate(
     genotype = case_match(
       genotype,
-      "DENV2/AA" ~ "DENV2/III",
-      "DENV2/AI" ~ "DENV2/V",
-      "DENV2/AII" ~ "DENV2/IV",
-      "DENV2/C" ~ "DENV2/II",
-      "DENV2/S" ~ "DENV2/VI"
+      "DENV1/I" ~ "DENV1-I",
+      "DENV1/III" ~ "DENV1-III",
+      "DENV1/IV" ~ "DENV1-IV"
+    )
+  ) %>%
+  tidytree::as.treedata()
+dat_d2 <- treeio::read.beast("data/supp-fig1/ML-Ber-DENV2-allgeno") %>%
+  as_tibble() %>%
+  mutate(
+    genotype = case_match(
+      genotype,
+      "DENV2/AA" ~ "DENV2-III",
+      "DENV2/AI" ~ "DENV2-V",
+      "DENV2/AII" ~ "DENV2-IV",
+      "DENV2/C" ~ "DENV2-II",
+      "DENV2/S" ~ "DENV2-VI"
     )
   ) %>%
   tidytree::as.treedata()
@@ -61,8 +71,8 @@ plot_phylo <- function(tree_dat, title, clades = NULL) {
     tidytree::as.treedata()
 
   ggtree(.plot_dat) +
-    geom_tree() +
-    geom_tippoint(aes(color = Country_group), size = 2, alpha = 0.8) +
+    geom_tree(color = "#838383") +
+    geom_tippoint(aes(color = Country_group), size = 2, alpha = 0.9) +
     geom_treescale(y = -15, offset = -20, width = 0.01) +
     geom_cladelab(
       data = clade_df,
@@ -73,7 +83,15 @@ plot_phylo <- function(tree_dat, title, clades = NULL) {
     ) +
     scale_size_continuous(guide = "none") +
     scale_x_continuous(expand = expansion(mult = c(0, 0.15))) +
-    scale_color_discrete("Country group") +
+    scale_color_discrete(
+      "Country group",
+      guide = guide_legend(
+        override.aes = list(
+          size = 5,
+          alpha = 1
+        )
+      )
+    ) +
     theme_tree(
       # legend.position = "inside",
       # legend.position.inside = c(0.1, 1 - 0.1),
@@ -81,11 +99,11 @@ plot_phylo <- function(tree_dat, title, clades = NULL) {
     ggtitle(title)
 }
 
-p_d1 <- plot_phylo(dat_d1, "(A)", c("DENV1/I", "DENV1/III", "DENV1/IV"))
-p_d2 <- plot_phylo(dat_d2, "(B)", c("DENV2/V", "DENV2/II", "DENV2/III"))
+p_d1 <- plot_phylo(dat_d1, "(A)", c("DENV1-I", "DENV1-III", "DENV1-IV"))
+p_d2 <- plot_phylo(dat_d2, "(B)", c("DENV2-V", "DENV2-II", "DENV2-III"))
 
 (p_d1 / p_d2) +
   plot_layout(guides = "collect") &
   theme(text = element_text(size = 15))
 
-ggsave("fig2.png", height = 12, width = 10)
+ggsave("supp-fig1.png", height = 12, width = 10)
