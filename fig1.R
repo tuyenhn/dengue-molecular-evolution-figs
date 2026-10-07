@@ -108,7 +108,7 @@ plot_dat %>%
     )
   ) +
   labs(
-    title = "Annual reported dengue incidence and\ndengue serotype distribution in Ho Chi Minh City (2006-2024)"
+    title = "Annual reported dengue incidence (2006-2022) and\ndengue serotype distribution in Ho Chi Minh City (2006-2024)"
   ) +
   theme(
     plot.title = element_text(hjust = 0.5, face = "bold"),
