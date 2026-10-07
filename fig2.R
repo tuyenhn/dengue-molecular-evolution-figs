@@ -4,12 +4,37 @@ library(tidyverse)
 library(patchwork)
 
 # Clades of interest
-.clades <- c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
+.clades_of_interest <- c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
 
 # Load genotype metadata
 geno_dat <- read_tsv("data/fig2/DENV2_Cos_3sd.txt") %>%
-  select(Sequence_name, Lineages, Country_region) %>%
-  filter(Lineages %in% .clades)
+  select(Sequence_name, Lineages, Country, Country_region) %>%
+  mutate(
+    Lineages = case_when(
+      Lineages %in% .clades_of_interest ~ Lineages,
+      startsWith(Lineages, "2II_A") ~ "2II_A",
+      startsWith(Lineages, "2II_C") ~ "2II_C",
+      startsWith(Lineages, "2II_D") ~ "2II_D",
+      startsWith(Lineages, "2II_E") ~ "2II_E"
+    ),
+    Country_region = case_when(
+      Country %in%
+        c(
+          "Cambodia",
+          "Indonesia",
+          "Malaysia",
+          "Philippines",
+          "Singapore",
+          "Thailand"
+        ) ~ "Southeast Asia",
+      Country %in% c("China", "Taiwan") ~ "East Asia",
+      Country %in% c("India") ~ "South Asia",
+      .default = Country_region
+    )
+  )
+
+.clades <- geno_dat$Lineages %>% unique()
+
 
 # Load NEXUS tree
 beast_dat <- treeio::read.beast("data/fig2/MCC_relax_simple")
@@ -17,7 +42,11 @@ beast_dat <- treeio::read.beast("data/fig2/MCC_relax_simple")
 # Generate `tidytree` data from NEXUS tree and genotype metadata
 tidytree_dat <- beast_dat %>%
   as_tibble() %>%
-  left_join(geno_dat, by = join_by("Sequence_name")) %>%
+  mutate(Sequence_name = str_split_i(label, "\\|", 1)) %>%
+  left_join(
+    geno_dat,
+    by = join_by("Sequence_name")
+  ) %>%
   mutate(
     Country_region = factor(
       Country_region,
@@ -25,7 +54,9 @@ tidytree_dat <- beast_dat %>%
         "Northern Vietnam",
         "Central Vietnam",
         "Southern Vietnam",
-        "Non-Vietnam"
+        "Southeast Asia",
+        "East Asia",
+        "South Asia"
       )
     )
   ) %>%
@@ -74,8 +105,13 @@ tmrca_df2 <- tmrca_df %>%
   mutate(node = tidytree::offspring(tidytree_dat, node)) %>%
   unnest(node)
 
-clade_pal <- c("#E69F00", "#0072B2", "#009E73")
-tip_pal <- c("#D55E00", "#CC79A7", "#56B4E9")
+clade_pal <- c(rep("gray", 4), "#E69F00", "#0072B2", "#009E73")
+tip_pal <- c(
+  "#D55E00",
+  "#CC79A7",
+  "#56B4E9",
+  scales::pal_brewer(type = "qual", palette = 1)(3)
+)
 
 tidytree_dat %>%
   left_join(tmrca_df2, by = "node") %>%
@@ -89,7 +125,7 @@ tidytree_dat %>%
       yend = y,
       color = vn_subclade_lineages
     ),
-    linetype = "dashed",
+    linetype = "twodash",
     linewidth = 1.1
   ) +
   ggrepel::geom_label_repel(
@@ -130,13 +166,16 @@ tidytree_dat %>%
   ggnewscale::new_scale_color() +
   ## Tip point
   geom_tippoint(
-    aes(color = Country_region, size = Country_region),
+    aes(
+      color = Country_region,
+      size = I(ifelse(str_detect(Country_region, "Vietnam"), 2, 1))
+    ),
     alpha = 0.9
   ) +
   ## Scales and theme settings
   scale_color_discrete(
     "Country region",
-    palette = c(tip_pal, "grey50"),
+    palette = tip_pal,
     guide = guide_legend(
       override.aes = list(
         size = 5,
