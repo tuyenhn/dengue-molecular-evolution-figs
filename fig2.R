@@ -133,7 +133,7 @@ tidytree_dat %>%
     mapping = aes(
       x = x,
       y = max(.data$y) + 50,
-      label = paste0("~", round(x)),
+      label = date_decimal(x) %>% strftime("%Y/%m"),
       color = vn_subclade_lineages
     ),
     direction = "x",
