@@ -12,9 +12,9 @@ dat_d1 <- treeio::read.beast("data/supp-fig1/ML-Ber-DENV1-allgeno") %>%
   mutate(
     genotype = case_match(
       genotype,
-      "DENV1/I" ~ "DENV1-I",
-      "DENV1/III" ~ "DENV1-III",
-      "DENV1/IV" ~ "DENV1-IV"
+      "DENV1/I" ~ "DENV-1I",
+      "DENV1/III" ~ "DENV-1III",
+      "DENV1/IV" ~ "DENV-1IV"
     )
   ) %>%
   tidytree::as.treedata()
@@ -23,11 +23,11 @@ dat_d2 <- treeio::read.beast("data/supp-fig1/ML-Ber-DENV2-allgeno") %>%
   mutate(
     genotype = case_match(
       genotype,
-      "DENV2/AA" ~ "DENV2-III",
-      "DENV2/AI" ~ "DENV2-V",
-      "DENV2/AII" ~ "DENV2-IV",
-      "DENV2/C" ~ "DENV2-II",
-      "DENV2/S" ~ "DENV2-VI"
+      "DENV2/AA" ~ "DENV-2III",
+      "DENV2/AI" ~ "DENV-2V",
+      "DENV2/AII" ~ "DENV-2IV",
+      "DENV2/C" ~ "DENV-2II",
+      "DENV2/S" ~ "DENV-2VI"
     )
   ) %>%
   tidytree::as.treedata()
@@ -77,7 +77,6 @@ plot_phylo <- function(tree_dat, title, clades = NULL) {
     geom_cladelab(
       data = clade_df,
       mapping = aes(node = node, label = my_geno, size = 8),
-      # size = 8,
       align = TRUE,
       extend = -2
     ) +
@@ -99,11 +98,11 @@ plot_phylo <- function(tree_dat, title, clades = NULL) {
     ggtitle(title)
 }
 
-p_d1 <- plot_phylo(dat_d1, "(A)", c("DENV1-I", "DENV1-III", "DENV1-IV"))
-p_d2 <- plot_phylo(dat_d2, "(B)", c("DENV2-V", "DENV2-II", "DENV2-III"))
+p_d1 <- plot_phylo(dat_d1, "(A)", c("DENV-1I", "DENV-1III", "DENV-1IV"))
+p_d2 <- plot_phylo(dat_d2, "(B)", c("DENV-2V", "DENV-2II", "DENV-2III"))
 
 (p_d1 / p_d2) +
   plot_layout(guides = "collect") &
   theme(text = element_text(size = 15))
 
-ggsave("supp-fig1.png", height = 12, width = 10)
+ggsave("supp-fig1.png", height = 14, width = 10)
