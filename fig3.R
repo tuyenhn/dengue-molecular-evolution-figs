@@ -50,17 +50,11 @@ inc_plot_dat <- bind_rows(
   arrange(date)
 
 sec_ax <- help_secondary(
-  left_join(
-    sky_dat,
-    inc_plot_dat %>%
-      group_by(Year, date) %>%
-      summarise(incidence = min(incidence)),
-    by = join_by(year == Year)
-  ),
-  primary = mean,
-  secondary = incidence,
-  method = "max",
-  name = "Reported dengue incidence in HCMC"
+  primary = c(0, max(sky_dat$upper, na.rm = TRUE)),
+  secondary = c(0, max(inc_plot_dat$incidence, na.rm = TRUE)),
+  method = "range",
+  name = "Reported dengue incidence",
+  labels = scales::label_comma()
 )
 
 ggplot(mapping = aes(x = date)) +
