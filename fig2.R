@@ -63,7 +63,7 @@ tidytree_dat <- beast_dat %>%
   tidytree::as.treedata()
 
 # Generate `ggtree` data using specified MRSD
-tree_mrsd <- "2024-11-18"
+tree_mrsd <- "2024-11-17"
 .ggtree_dat <- ggtree(tidytree_dat, mrsd = tree_mrsd)
 
 # Calculate MRCA nodes for clades
