@@ -66,9 +66,12 @@ tidytree_dat <- beast_dat %>%
 tree_mrsd <- "2024-11-17"
 .ggtree_dat <- ggtree(tidytree_dat, mrsd = tree_mrsd)
 
+.clade_bar_exclude <- c("PQ465587.1")
+
 # Calculate MRCA nodes for clades
 clade_df <- .ggtree_dat$data %>%
   filter(isTip, !is.na(Lineages), Lineages %in% .clades) %>%
+  filter(!str_split_i(label, "\\|", 1) %in% .clade_bar_exclude) %>%
   group_by(Lineages) %>%
   summarise(
     node = MRCA(.ggtree_dat, label),
