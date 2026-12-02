@@ -11,7 +11,7 @@ geno_dat <- read_tsv("data/fig2/DENV2_Cos_3sd.txt") %>%
   select(Sequence_name, Lineages, Country, Country_region)
 
 # Load NEXUS tree
-beast_dat <- treeio::read.beast("data/fig2/MCC_relax_simple")
+beast_dat <- treeio::read.beast("data/fig2/MCMC_combinetree")
 
 # Generate `tidytree` data from NEXUS tree and genotype metadata
 tidytree_dat <- beast_dat %>%
