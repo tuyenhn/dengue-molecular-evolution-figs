@@ -37,7 +37,7 @@ geno_dat <- read_tsv("data/fig2/DENV2_Cos_3sd.txt") %>%
 
 
 # Load NEXUS tree
-beast_dat <- treeio::read.beast("data/fig2/MCC_relax_simple")
+beast_dat <- treeio::read.beast("data/fig2/MCMC_combinetree")
 
 # Generate `tidytree` data from NEXUS tree and genotype metadata
 tidytree_dat <- beast_dat %>%
@@ -88,10 +88,10 @@ tmrca_df <- tibble(
   node = c(
     # magic numbers, just test out to find your root node
     # start with the numbers in `subclade_df`
-    491L,
-    420L,
-    396L,
-    349L
+    494L,
+    340L,
+    478L,
+    416L
   ),
   vn_subclade_lineages = c(
     "2II_F.2",
