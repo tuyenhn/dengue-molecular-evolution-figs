@@ -7,7 +7,7 @@ library(purrr)
 library(ape)
 library(stringr)
 
-dat_d1 <- treeio::read.beast("data/supp-fig1/ML-Ber-DENV1-allgeno") %>%
+dat_d1 <- treeio::read.beast("data/supp-fig3/ML-Ber-DENV1-allgeno") %>%
   as_tibble() %>%
   mutate(
     genotype = case_match(
@@ -18,7 +18,7 @@ dat_d1 <- treeio::read.beast("data/supp-fig1/ML-Ber-DENV1-allgeno") %>%
     )
   ) %>%
   tidytree::as.treedata()
-dat_d2 <- treeio::read.beast("data/supp-fig1/ML-Ber-DENV2-allgeno") %>%
+dat_d2 <- treeio::read.beast("data/supp-fig3/ML-Ber-DENV2-allgeno") %>%
   as_tibble() %>%
   mutate(
     genotype = case_match(
@@ -105,4 +105,4 @@ p_d2 <- plot_phylo(dat_d2, "(B)", c("DENV-2V", "DENV-2II", "DENV-2III"))
   plot_layout(guides = "collect") &
   theme(text = element_text(size = 15))
 
-ggsave("supp-fig1.png", height = 14, width = 10)
+ggsave("supp-fig3.png", height = 14, width = 10)

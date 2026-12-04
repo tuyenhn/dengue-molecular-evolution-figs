@@ -124,4 +124,4 @@ ggtree(
     text = element_text(size = 16)
   )
 
-ggsave("supp-fig3.png", height = 8, width = 12)
+ggsave("supp-fig4.png", height = 8, width = 12)

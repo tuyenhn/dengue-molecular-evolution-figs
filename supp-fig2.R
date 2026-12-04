@@ -3,9 +3,9 @@ library(ggtree)
 library(treeio)
 library(patchwork)
 
-D2II_F_1_1_fpath <- "data/supp-fig4/F.1.1_aligned_name_clean_forMLtree_ver2_addcountry.fas.treefile"
-D2II_F_1_3_1_fpath <- "data/supp-fig4/F.1.3.1_aligned_name_clean_forMLtree.fas_edited.treefile"
-D2II_F_2_3_fpath <- "data/supp-fig4/F.2.3_aligned_name_clean_forMLtree.fas_edited.treefile"
+D2II_F_1_1_fpath <- "data/supp-fig2/F.1.1_aligned_name_clean_forMLtree_ver2_addcountry.fas.treefile"
+D2II_F_1_3_1_fpath <- "data/supp-fig2/F.1.3.1_aligned_name_clean_forMLtree.fas_edited.treefile"
+D2II_F_2_3_fpath <- "data/supp-fig2/F.2.3_aligned_name_clean_forMLtree.fas_edited.treefile"
 
 grey_col <- "#838383"
 other_label <- "Other"
@@ -111,4 +111,4 @@ p_f_2_3 <- plot_ml_tree(
   country_scales &
   theme(legend.position = "right", text = element_text(size = 16))
 
-ggsave("supp-fig4.png", height = 8, width = 14)
+ggsave("supp-fig2.png", height = 8, width = 14)

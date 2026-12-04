@@ -3,7 +3,7 @@ library(ggpmisc)
 
 theme_set(theme_bw())
 
-dat <- read_tsv("data/supp-fig2/export_data_file")
+dat <- read_tsv("data/supp-fig1/export_data_file")
 
 f <- y ~ x
 
@@ -42,4 +42,4 @@ dat %>%
   scale_x_continuous("Date") +
   scale_y_continuous("Root-to-tip divergence")
 
-ggsave("supp-fig2.png", width = 8, height = 8)
+ggsave("supp-fig1.png", width = 8, height = 8)
