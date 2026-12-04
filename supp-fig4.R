@@ -1,114 +1,127 @@
-library(tidyverse)
+library(ggplot2)
 library(ggtree)
-library(treeio)
+library(tidyverse)
 library(patchwork)
 
-D2II_F_1_1_fpath <- "data/supp-fig4/F.1.1_aligned_name_clean_forMLtree_ver2_addcountry.fas.treefile"
-D2II_F_1_3_1_fpath <- "data/supp-fig4/F.1.3.1_aligned_name_clean_forMLtree.fas_edited.treefile"
-D2II_F_2_3_fpath <- "data/supp-fig4/F.2.3_aligned_name_clean_forMLtree.fas_edited.treefile"
+# Clades of interest
+.clades <- c("2II_F.2", "2II_F.1.3", "2II_F.1.1")
 
-grey_col <- "#838383"
-other_label <- "Other"
+# Load genotype metadata
+geno_dat <- read_tsv("data/fig2/DENV2_Cos_3sd.txt") %>%
+  select(Sequence_name, Lineages, Country, Country_region)
 
-# One palette shared by every panel: highlighted countries + a single grey "Other"
+# Load NEXUS tree
+beast_dat <- treeio::read.beast("data/fig2/MCMC_combinetree")
 
-country_cols <- c(
-  scales::brewer_pal(type = "qual", palette = "Set1")(5),
-  grey_col
-) %>%
-  set_names(c(
-    "Cambodia",
-    "Indonesia",
+# Generate `tidytree` data from NEXUS tree and genotype metadata
+tidytree_dat <- beast_dat %>%
+  as_tibble() %>%
+  mutate(Sequence_name = str_split_i(label, "\\|", 1)) %>%
+  left_join(
+    geno_dat,
+    by = join_by("Sequence_name")
+  ) %>%
+  tidytree::as.treedata()
+
+node_df <- tibble(
+  node = c(
+    494L, # 2II_F.2
+    340L, # 2II_F.1.3
+    416L # 2II_F.1.1, Southern Vietnam
+  ),
+  note = c(
     "Singapore",
-    "Viet Nam",
-    "Viet Nam - OUCRU",
-    other_label
-  ))
-
-# Identical scales (same limits/breaks) in every panel -> patchwork can merge
-# the three legends into one with `guides = "collect"`
-country_scales <- list(
-  scale_color_manual(
-    values = country_cols,
-    limits = names(country_cols),
-    breaks = names(country_cols)
-  ),
-  scale_alpha_manual(
-    values = rep(1.0, length(country_cols)),
-    limits = names(country_cols),
-    breaks = names(country_cols),
-    na.value = 0.5
-  ),
-  scale_linewidth_manual(
-    values = rep(1.2, length(country_cols)),
-    limits = names(country_cols),
-    breaks = names(country_cols),
-    na.value = 0.5
+    "Indonesia",
+    "Cambodia"
   )
 )
 
-plot_ml_tree <- function(
-  treefile_path,
-  highlight_countries,
-  title = NULL,
-  clade_tips = NULL
-) {
-  tree_dat <- read.beast(treefile_path)
-  tree_dat@data <- rename(tree_dat@data, any_of(c(support = "label")))
+grey_col <- "#838383"
+countries <- geno_dat$Country %>% unique() %>% sort()
+country_cols <- c(scales::brewer_pal(type = "qual", palette = "Set3")(10)) %>%
+  set_names(countries)
+tree_mrsd <- "2024-11-18"
 
-  # Keep only the clade descending from the MRCA of `clade_tips`
-  if (!is.null(clade_tips)) {
-    clade_mrca <- ape::getMRCA(as.phylo(tree_dat), clade_tips)
-    tree_dat <- tidytree::tree_subset(
-      tree_dat,
-      node = clade_mrca,
-      levels_back = 0,
-      root_edge = FALSE
-    )
-  }
+# boxes for clades (possibly) introduced from other countries
+.ggtree_dat <- ggtree(tidytree_dat, mrsd = tree_mrsd)
+.box_pad_x <- 0.25 # years
+.box_pad_y <- 0.5 # tips (half-way to the neighbouring tip)
 
-  tree_dat <- tree_dat %>%
-    mutate(
-      Country = if_else(
-        Country %in% highlight_countries | is.na(Country),
-        Country,
-        other_label
-      )
-    )
+box_df <- node_df %>%
+  mutate(
+    tip = map(node, \(n) tidytree::offspring(tidytree_dat, n, type = "tips"))
+  ) %>%
+  unnest(tip) %>%
+  inner_join(
+    select(.ggtree_dat$data, tip = node, tip_x = x, tip_y = y),
+    by = join_by(tip)
+  ) %>%
+  group_by(node, note) %>%
+  summarise(
+    xmax = max(tip_x),
+    ymin = min(tip_y),
+    ymax = max(tip_y),
+    .groups = "drop"
+  ) %>%
+  inner_join(select(.ggtree_dat$data, node, xmin = x), by = join_by(node)) %>%
+  mutate(
+    xmin = xmin - .box_pad_x,
+    xmax = xmax + .box_pad_x,
+    ymin = ymin - .box_pad_y,
+    ymax = ymax + .box_pad_y
+  )
 
-  ggtree(
-    tree_dat,
-    aes(color = Country, alpha = Country, linewidth = Country),
-    show.legend = TRUE
+ggtree(
+  tidytree_dat,
+  aes(color = Country, alpha = Country, linewidth = Country),
+  mrsd = tree_mrsd
+) +
+  ## Boxes around Vietnam clades introduced from other countries
+  geom_rect(
+    data = box_df,
+    mapping = aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+    inherit.aes = FALSE,
+    fill = NA,
+    color = grey_col,
+    linewidth = 0.6,
+    linetype = "dashed"
   ) +
-    scale_y_reverse() +
-    theme_tree2() +
-    ggtitle(title)
-}
+  geom_text(
+    data = box_df,
+    mapping = aes(
+      x = xmax + 0.3,
+      y = (ymin + ymax) / 2,
+      label = paste0("estimated\nintroduction from\n", note)
+    ),
+    inherit.aes = FALSE,
+    hjust = 0,
+    lineheight = 0.9,
+    size = 4,
+    color = grey_col
+  ) +
+  scale_color_manual(
+    values = country_cols,
+    breaks = names(country_cols)
+  ) +
+  scale_alpha_manual(
+    values = rep(1.0, 10),
+    breaks = names(country_cols),
+    na.value = 0.5
+  ) +
+  scale_linewidth_manual(
+    values = rep(1.5, 10),
+    breaks = names(country_cols),
+    na.value = 0.5
+  ) +
+  scale_x_continuous(
+    breaks = c(1950, 1960, 1980, 2000, 2010, 2015, 2020),
+    expand = expansion(mult = c(0, 0.12))
+  ) +
+  scale_y_reverse() +
+  theme_tree2(
+    legend.position = "inside",
+    legend.position.inside = c(0.2, 0.4),
+    text = element_text(size = 16)
+  )
 
-p_f_1_1 <- plot_ml_tree(
-  D2II_F_1_1_fpath,
-  highlight_countries = c("Cambodia", "Viet Nam", "Viet Nam - OUCRU"),
-  title = "(A) F.1.1",
-  clade_tips = c("56DX-804", "OL414718.1")
-)
-
-p_f_1_3_1 <- plot_ml_tree(
-  D2II_F_1_3_1_fpath,
-  highlight_countries = c("Indonesia", "Viet Nam", "Viet Nam - OUCRU"),
-  title = "(B) F.1.3"
-)
-
-p_f_2_3 <- plot_ml_tree(
-  D2II_F_2_3_fpath,
-  highlight_countries = c("Singapore", "Viet Nam", "Viet Nam - OUCRU"),
-  title = "(C) F.2"
-)
-
-(p_f_1_1 | p_f_1_3_1 | p_f_2_3) +
-  plot_layout(guides = "collect") +
-  plot_annotation() &
-  country_scales &
-  theme(legend.position = "right", text = element_text(size = 16))
-
-ggsave("supp-fig4.png", height = 8, width = 14)
+ggsave("supp-fig3.png", height = 8, width = 12)
