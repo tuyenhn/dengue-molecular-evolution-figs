@@ -82,7 +82,7 @@ ggtree(
     mapping = aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
     inherit.aes = FALSE,
     fill = NA,
-    color = "#c9c9c9",
+    color = grey_col,
     linewidth = 0.6,
     linetype = "dashed"
   ) +
@@ -97,7 +97,7 @@ ggtree(
     hjust = 0,
     lineheight = 0.9,
     size = 4,
-    color = "#a1a1a1"
+    color = grey_col
   ) +
   scale_color_manual(
     values = country_cols,
@@ -124,4 +124,4 @@ ggtree(
     text = element_text(size = 16)
   )
 
-ggsave("supp-fig3.png", height = 8, width = 14)
+ggsave("supp-fig3.png", height = 8, width = 12)
